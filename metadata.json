@@ -1,0 +1,7 @@
+{
+  "uuid": "yearline@goutam.local",
+  "name": "Yearline",
+  "description": "A minimal year countdown and resolution checklist.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "version": 1
+}

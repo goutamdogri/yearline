@@ -1,0 +1,59 @@
+.yl-root {
+    background-color: #101113;
+    color: #f5f5f4;
+    border: 1px solid #2c2d31;
+    border-radius: 22px;
+    padding: 19px;
+    spacing: 9px;
+    font-family: Cantarell, sans-serif;
+    box-shadow: 0 12px 38px rgba(0,0,0,0.45);
+}
+.yl-head, .yl-year-row, .yl-progress-row, .yl-section { spacing: 6px; }
+.yl-brand { font-size: 12px; font-weight: 700; color: #b8b9c0; }
+.yl-year { font-size: 35px; font-weight: 800; color: #f7f7f7; }
+.yl-icon {
+    color: #acadb4; background-color: #202126;
+    border-radius: 9px; min-width: 26px; min-height: 26px; font-size: 19px;
+}
+.yl-icon:hover, .yl-action:hover { background-color: #36383f; color: white; }
+.yl-muted { color: #9a9ca5; font-size: 12px; }
+.yl-clock { spacing: 7px; padding: 3px 0 5px 0; }
+.yl-time-cell {
+    background-color: #1a1b1f; border: 1px solid #292a30;
+    border-radius: 12px; padding: 12px 4px 10px 4px; spacing: 4px;
+}
+.yl-digit { font-size: 27px; font-weight: 800; color: #f8f8f9; font-family: monospace; }
+.yl-unit { font-size: 9px; font-weight: 700; color: #9698a1; }
+.yl-percent { color: #b9f6ca; font-size: 12px; font-weight: 700; }
+.yl-track { background-color: #28292e; height: 4px; border-radius: 4px; }
+.yl-year-fill,.yl-goal-fill { background-color: #b9f6ca; border-radius: 4px; }
+.yl-divider { height: 1px; background-color: #2c2d31; margin: 5px 0; }
+.yl-heading { font-size: 18px; font-weight: 700; color: #f6f6f6; }
+.yl-scroll { padding: 2px 0; }
+.yl-goals { spacing: 5px; }
+.yl-goal-row {
+    background-color: #1a1b1f; border-radius: 11px;
+    padding: 8px; spacing: 8px; min-height: 36px;
+}
+.yl-check {
+    background-color: #1a1b1f; border: 1px solid #666870;
+    border-radius: 6px; min-width: 18px; min-height: 18px;
+    font-size: 13px; color: #101113; font-weight: 800; margin-top: 2px;
+}
+.yl-check:hover { border-color: #b9f6ca; }
+.yl-checked { background-color: #b9f6ca; border-color: #b9f6ca; }
+.yl-goal-text { font-size: 13px; color: #ececef; }
+.yl-done { color: #858791; }
+.yl-action { color: #777981; font-size: 15px; border-radius: 6px; min-width: 18px; }
+.yl-empty { font-size: 13px; color: #8b8d97; padding: 20px 2px; }
+.yl-form { spacing: 6px; }
+.yl-entry {
+    color: #f1f1f3; background-color: #1e1f23;
+    border: 1px solid #34353c; border-radius: 10px;
+    padding: 9px; font-size: 13px;
+}
+.yl-entry:focus { border-color: #b9f6ca; }
+.yl-add { color: #101113; background-color: #b9f6ca; font-size: 22px; font-weight: 700;
+    border-radius: 10px; min-width: 38px; min-height: 38px; }
+.yl-add:hover { background-color: #ddffe5; }
+.yl-status { color: #ffacab; font-size: 11px; }

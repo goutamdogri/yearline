@@ -23,7 +23,13 @@ export function cleanData(value) {
         if (!/^\d{4}$/.test(year) || !Array.isArray(goals)) continue;
         out.years[year] = goals.filter(g => g && typeof g.id === 'string' &&
             typeof g.text === 'string' && g.text.trim()).map(g =>
-            ({id: g.id, text: g.text.trim().slice(0, 240), done: g.done === true}));
+            ({
+                id: g.id,
+                text: g.text.trim().slice(0, 240),
+                done: g.done === true,
+                group: typeof g.group === 'string' ? g.group.trim() : '',
+                description: typeof g.description === 'string' ? g.description.trim() : '',
+            }));
     }
     return out;
 }

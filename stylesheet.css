@@ -27,18 +27,20 @@
 .yl-percent { color: #b9f6ca; font-size: 12px; font-weight: 700; }
 .yl-track { background-color: #28292e; height: 4px; border-radius: 4px; }
 .yl-year-fill,.yl-goal-fill { background-color: #b9f6ca; border-radius: 4px; }
-.yl-divider { height: 1px; background-color: #2c2d31; margin: 5px 0; }
+.yl-section { padding-top: 7px; }
 .yl-heading { font-size: 18px; font-weight: 700; color: #f6f6f6; }
-.yl-scroll { padding: 2px 0; }
 .yl-goals { spacing: 5px; }
-.yl-goal-row {
-    background-color: #1a1b1f; border-radius: 11px;
-    padding: 8px; spacing: 8px; min-height: 36px;
-}
+.yl-group { spacing: 8px; padding: 7px 3px; }
+.yl-group-name { font-size: 14px; font-weight: 700; color: #ececef; }
+.yl-disclosure:hover .yl-group-name, .yl-disclosure:hover .yl-goal-text { color: #b9f6ca; }
+.yl-card { background-color: #1a1b1f; border-radius: 11px; padding: 9px; }
+.yl-goal-row { spacing: 8px; min-height: 24px; }
+.yl-summary { spacing: 4px; }
+.yl-description { padding: 5px 6px 2px 28px; color: #b8b9c0; font-size: 12px; }
 .yl-check {
     background-color: #1a1b1f; border: 1px solid #666870;
-    border-radius: 6px; min-width: 18px; min-height: 18px;
-    font-size: 13px; color: #101113; font-weight: 800; margin-top: 2px;
+    border-radius: 6px; width: 18px; height: 18px;
+    font-size: 13px; color: #101113; font-weight: 800;
 }
 .yl-check:hover { border-color: #b9f6ca; }
 .yl-checked { background-color: #b9f6ca; border-color: #b9f6ca; }
@@ -46,6 +48,12 @@
 .yl-done { color: #858791; }
 .yl-action { color: #777981; font-size: 15px; border-radius: 6px; min-width: 18px; }
 .yl-empty { font-size: 13px; color: #8b8d97; padding: 20px 2px; }
+.yl-open-form {
+    color: #b9f6ca; background-color: #1e1f23;
+    border: 1px solid #34353c; border-radius: 10px;
+    padding: 10px; font-size: 13px; font-weight: 700;
+}
+.yl-open-form:hover, .yl-open-form:focus { background-color: #36383f; border-color: #b9f6ca; }
 .yl-form { spacing: 6px; }
 .yl-entry {
     color: #f1f1f3; background-color: #1e1f23;

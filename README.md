@@ -17,6 +17,8 @@ Log out and back in to load the extension code before editing. For a first insta
 - Open **Yearline** from Activities. Use the year arrows to choose a list.
 - Choose **Add resolution** or click a row to edit the title, group and optional description.
 - Type a group name to create it, choose an existing group from the menu or leave it blank for Ungrouped.
+- Click a group heading to collapse or expand it. Use the pencil beside the heading to rename the group for the selected year.
+- While dragging, hold the pointer near the top or bottom of the window to scroll. Move closer to the edge to scroll faster.
 - Drag a resolution by its handle and drop it above or below another resolution, including one in a different group. Drag the handle beside a group heading to move the whole group.
 - Use the trash button to delete a resolution after confirmation.
 - The editor and widget watch the same local file. Changes sync automatically. The editor can stay closed while using the widget.

@@ -2,6 +2,7 @@ import Adw from 'gi://Adw?version=1';
 import Gtk from 'gi://Gtk?version=4.0';
 import Gdk from 'gi://Gdk?version=4.0';
 import GObject from 'gi://GObject';
+import Pango from 'gi://Pango';
 import GLib from 'gi://GLib';
 import {currentYear} from './model.js';
 import {load, update, watch, grouped} from './store.js';
@@ -37,6 +38,7 @@ function reorder(goals, source, target, after) {
 class Editor {
     constructor() {
         this.year = currentYear();
+        this.collapsed = new Map();
         this.window = new Adw.ApplicationWindow({application: app, title: 'Yearline',
             default_width: 640, default_height: 680});
         const toolbar = new Adw.ToolbarView();
@@ -57,13 +59,43 @@ class Editor {
         toolbar.set_content(this.scroll);
         this.overlay = new Adw.ToastOverlay({child: toolbar});
         this.window.set_content(this.overlay);
+        const motion = new Gtk.DropControllerMotion({propagation_phase: Gtk.PropagationPhase.CAPTURE});
+        motion.connect('motion', (_controller, _x, y) => this.scrollDuringDrag(y));
+        motion.connect('leave', () => this.stopScrolling());
+        this.window.add_controller(motion);
         this.monitor = watch(() => this.refresh());
         this.window.connect('close-request', () => {
+            this.stopScrolling();
             this.monitor.cancel();
             return false;
         });
         this.refresh();
         this.window.present();
+    }
+
+    scrollDuringDrag(y) {
+        if (!this.drag) return;
+        const [, bounds] = this.scroll.compute_bounds(this.window);
+        const edge = Math.min(64, bounds.size.height / 3);
+        const top = bounds.origin.y + edge;
+        const bottom = bounds.origin.y + bounds.size.height - edge;
+        if (y >= top && y <= bottom) {
+            this.stopScrolling();
+            return;
+        }
+        const distance = y < top ? y - top : y - bottom;
+        this.speed = Math.sign(distance) * Math.min(16, 2 + Math.abs(distance) / 4);
+        if (this.scrollTimer) return;
+        this.scrollTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 16, () => {
+            const adjustment = this.scroll.vadjustment;
+            adjustment.value += this.speed;
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    stopScrolling() {
+        if (this.scrollTimer) GLib.Source.remove(this.scrollTimer);
+        this.scrollTimer = null;
     }
 
     select(delta) {
@@ -106,14 +138,10 @@ class Editor {
             if (!goals.length)
                 content.append(new Adw.StatusPage({title: 'No resolutions yet',
                     icon_name: 'view-list-symbolic', description: 'Choose Add resolution to get started.'}));
-            for (const [group, members] of this.groups) {
-                const section = new Adw.PreferencesGroup({title: GLib.markup_escape_text(group || 'Ungrouped', -1)});
-                if (this.groups.size > 1)
-                    section.header_suffix = this.dragHandle(section, {group, id: null});
-                for (const goal of members)
-                    section.add(this.row(goal));
-                content.append(section);
-            }
+            if (!this.collapsed.has(this.year))
+                this.collapsed.set(this.year, new Set());
+            for (const [group, members] of this.groups)
+                content.append(this.groupSection(group, members));
             const position = this.scroll.vadjustment.value;
             this.clamp.child = content;
             // GTK can focus the first row while replacing the list after a drop.
@@ -127,6 +155,72 @@ class Editor {
             console.error(error);
             this.overlay.add_toast(new Adw.Toast({title: 'Could not load resolutions'}));
         }
+    }
+
+    groupSection(group, members) {
+        const section = new Gtk.Box({orientation: vertical, spacing: 6});
+        const header = new Gtk.Box({spacing: 4});
+        const rows = new Adw.PreferencesGroup();
+        const closed = this.collapsed.get(this.year);
+        const heading = new Gtk.Box({spacing: 8});
+        const arrow = new Gtk.Image();
+        heading.append(arrow);
+        heading.append(new Gtk.Label({label: group || 'Ungrouped', xalign: 0, hexpand: true,
+            wrap: true, wrap_mode: Pango.WrapMode.WORD_CHAR, css_classes: ['heading']}));
+        heading.append(new Gtk.Label({label: String(members.length), css_classes: ['dim-label']}));
+        const toggle = new Gtk.ToggleButton({child: heading, hexpand: true,
+            active: !closed.has(group), css_classes: ['flat', 'group-toggle']});
+        const sync = () => {
+            rows.visible = toggle.active;
+            arrow.icon_name = toggle.active ? 'pan-down-symbolic' : 'pan-end-symbolic';
+            if (toggle.active) closed.delete(group);
+            else closed.add(group);
+        };
+        toggle.connect('toggled', sync);
+        sync();
+        header.append(toggle);
+        header.append(icon('document-edit-symbolic', 'Rename group', () => this.rename(group)));
+        if (this.groups.size > 1)
+            header.append(this.dragHandle(section, {group, id: null}));
+        for (const goal of members)
+            rows.add(this.row(goal));
+        section.append(header);
+        section.append(rows);
+        return section;
+    }
+
+    rename(group) {
+        const entry = new Gtk.Entry({text: group, placeholder_text: 'Group name', activates_default: true,
+            width_request: Math.min(350, this.window.get_width() - 96)});
+        const dialog = new Adw.AlertDialog({heading: 'Rename group', extra_child: entry});
+        dialog.add_response('cancel', 'Cancel');
+        dialog.add_response('rename', 'Rename');
+        dialog.default_response = 'rename';
+        dialog.set_response_appearance('rename', Adw.ResponseAppearance.SUGGESTED);
+        const validate = () => {
+            const name = entry.text.trim();
+            const duplicate = [...this.groups.keys()].some(other =>
+                other !== group && other.toLowerCase() === name.toLowerCase());
+            dialog.body = duplicate ? 'A group with this name already exists.' : '';
+            dialog.set_response_enabled('rename', Boolean(name) && name !== group && !duplicate);
+        };
+        entry.connect('changed', validate);
+        validate();
+        dialog.connect('response', (_dialog, response) => {
+            if (response !== 'rename') return;
+            const name = entry.text.trim();
+            const closed = this.collapsed.get(this.year);
+            const wasClosed = closed.has(group);
+            if (wasClosed) closed.add(name);
+            const saved = this.save(list => {
+                for (const item of list) {
+                    if (item.group === group) item.group = name;
+                }
+            });
+            closed.delete(saved ? group : name);
+        });
+        dialog.present(this.window);
+        entry.grab_focus();
     }
 
     dragHandle(widget, target) {
@@ -146,7 +240,10 @@ class Editor {
                 max_width_chars: 40, wrap: true, css_classes: ['card'], margin_start: 8, margin_end: 8});
             Gtk.DragIcon.get_for_drag(drag).child = preview;
         });
-        source.connect('drag-end', () => this.drag = null);
+        source.connect('drag-end', () => {
+            this.stopScrolling();
+            this.drag = null;
+        });
         handle.add_controller(source);
 
         const drop = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE);
@@ -165,6 +262,7 @@ class Editor {
         drop.connect('drop', (_drop, token, _x, y) => {
             clear();
             if (this.drag?.token !== token || this.drag.year !== this.year) return false;
+            this.stopScrolling();
             const origin = this.drag.target;
             const after = y >= widget.get_height() / 2;
             return this.save(list => reorder(list, origin, target, after));
@@ -231,9 +329,12 @@ class Editor {
         if (names.length) {
             const choices = new Gtk.Box({orientation: vertical});
             const popover = new Gtk.Popover({child: new Gtk.ScrolledWindow({child: choices,
-                propagate_natural_height: true, max_content_height: 240, min_content_width: 200})});
+                hscrollbar_policy: Gtk.PolicyType.NEVER, propagate_natural_height: true,
+                max_content_height: Math.min(400, Math.floor(this.window.get_height() * 0.6))})});
             for (const name of ['', ...names]) {
-                const choice = new Gtk.Button({label: name || 'Ungrouped', css_classes: ['flat']});
+                const label = new Gtk.Label({label: name || 'Ungrouped', xalign: 0,
+                    wrap: true, wrap_mode: Pango.WrapMode.WORD_CHAR});
+                const choice = new Gtk.Button({child: label, css_classes: ['flat']});
                 choice.connect('clicked', () => {
                     group.text = name;
                     popover.popdown();
@@ -242,6 +343,8 @@ class Editor {
             }
             group.add_suffix(new Gtk.MenuButton({icon_name: 'pan-down-symbolic', valign: center,
                 tooltip_text: 'Choose a group', popover, css_classes: ['flat']}));
+            const [, naturalWidth] = choices.measure(Gtk.Orientation.HORIZONTAL, -1);
+            popover.child.width_request = Math.min(naturalWidth, 420, this.window.get_width() - 64);
         }
         fields.append(title);
         fields.append(group);
@@ -281,6 +384,7 @@ class Editor {
 app.connect('startup', () => {
     const css = new Gtk.CssProvider();
     css.load_from_string(`
+        .group-toggle:checked:not(:hover) { background: transparent; }
         .insert-before { box-shadow: inset 0 3px @accent_color; }
         .insert-after { box-shadow: inset 0 -3px @accent_color; }
     `);

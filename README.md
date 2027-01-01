@@ -1,34 +1,32 @@
 # Yearline
 
-A compact, locally stored GNOME Shell widget for your year and resolutions.
+Yearline pairs a GNOME Shell checklist with a local GTK 4 desktop editor.
 
 ## Install
-On Ubuntu with GNOME Shell 45–50 (targeted, not runtime-tested):
+
+Run these commands in the project directory with GJS, GTK 4, libadwaita 1.6 or later and GNOME Shell installed. Tested on GNOME Shell 50.
 
 ```bash
-gnome-shell --version
-gnome-extensions install ~/Downloads/yearline.zip
+sh install.sh
 ```
 
-Log out and back in once so GNOME discovers the new extension, then run:
+Log out and back in to load the extension code before editing. For a first installation, run `gnome-extensions enable yearline@goutam.local` after signing in.
 
-```bash
-gnome-extensions enable yearline@goutam.local
-```
+## Editor
 
-Click the calendar icon in your GNOME top bar to show or hide the widget.
-No root privileges or network access are required.
+- Open **Yearline** from Activities. Use the year arrows to choose a list.
+- Choose **Add resolution** or click a row to edit the title, group and optional description.
+- Type a group name to create it, choose an existing group from the menu or leave it blank for Ungrouped.
+- Move rows within a group or move entire groups using the up and down arrows. Edit a resolution's group to move it between groups.
+- Use the trash button to delete a resolution after confirmation.
+- The editor and widget watch the same local file. Changes sync automatically. The editor can stay closed while using the widget.
 
-## Use
-- The countdown runs to January 1 of the following year in your system's time zone.
-- Use ‹ and › to switch years and plan future resolutions.
-- Click + Add resolution and enter a title. Optionally enter a description and group name. Press Enter or + to save, or use × or Escape to cancel.
-- Type a new group name or click ↻ to cycle through existing groups. Leave the group blank for Ungrouped. Use ✎ to move a resolution between groups.
-- Click a group heading to collapse or expand it. Its counter shows completed items, and the heading is crossed out when all items are done.
-- Click a resolution with a chevron to show or hide its description.
-- Scroll the resolution list when it exceeds the available screen height.
+## Widget
+
+- Click the calendar icon in the top bar to show or hide the widget.
+- Click a group heading to expand or collapse it. A completed group appears crossed out.
+- Click a title to expand its two-line preview and read the full title and description. Scroll for more items.
 - Click a checkbox to finish or reopen a goal.
-- Use ✎ to edit a goal and × to remove it.
 - All goals are stored by year in ~/.local/share/yearline/resolutions.json
   (or the XDG_DATA_HOME equivalent).
 - Click × in the header to hide the widget. Entering fullscreen on the primary monitor or opening Activities also hides it. Click the top-bar button to bring it back.

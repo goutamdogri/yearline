@@ -15,7 +15,7 @@
     color: #acadb4; background-color: #202126;
     border-radius: 9px; min-width: 26px; min-height: 26px; font-size: 19px;
 }
-.yl-icon:hover, .yl-action:hover { background-color: #36383f; color: white; }
+.yl-icon:hover { background-color: #36383f; color: white; }
 .yl-muted { color: #9a9ca5; font-size: 12px; }
 .yl-clock { spacing: 7px; padding: 3px 0 5px 0; }
 .yl-time-cell {
@@ -46,22 +46,5 @@
 .yl-checked { background-color: #b9f6ca; border-color: #b9f6ca; }
 .yl-goal-text { font-size: 13px; color: #ececef; }
 .yl-done { color: #858791; }
-.yl-action { color: #777981; font-size: 15px; border-radius: 6px; min-width: 18px; }
 .yl-empty { font-size: 13px; color: #8b8d97; padding: 20px 2px; }
-.yl-open-form {
-    color: #b9f6ca; background-color: #1e1f23;
-    border: 1px solid #34353c; border-radius: 10px;
-    padding: 10px; font-size: 13px; font-weight: 700;
-}
-.yl-open-form:hover, .yl-open-form:focus { background-color: #36383f; border-color: #b9f6ca; }
-.yl-form { spacing: 6px; }
-.yl-entry {
-    color: #f1f1f3; background-color: #1e1f23;
-    border: 1px solid #34353c; border-radius: 10px;
-    padding: 9px; font-size: 13px;
-}
-.yl-entry:focus { border-color: #b9f6ca; }
-.yl-add { color: #101113; background-color: #b9f6ca; font-size: 22px; font-weight: 700;
-    border-radius: 10px; min-width: 38px; min-height: 38px; }
-.yl-add:hover { background-color: #ddffe5; }
 .yl-status { color: #ffacab; font-size: 11px; }

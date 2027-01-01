@@ -274,7 +274,6 @@ export default class Yearline extends Extension {
         const expanded = this._expanded.has(goal.id);
         const summary = row('yl-summary');
         summary.add_child(name);
-        summary.add_child(label(expanded ? '▴' : '▾', 'yl-muted'));
         const toggle = this._disclosure(summary, goal.text);
         toggle.connect('clicked', () => {
             if (expanded) this._expanded.delete(goal.id);
@@ -290,8 +289,11 @@ export default class Yearline extends Extension {
             const layout = name.clutter_text.get_layout().copy();
             layout.set_text('A\nA', -1);
             const [, twoLines] = layout.get_pixel_size();
-            name.clutter_text.set_ellipsize(Pango.EllipsizeMode.END);
-            name.set_height(twoLines);
+            const width = card.get_theme_node().adjust_for_width(TRACK);
+            if (item.get_preferred_height(width)[1] > twoLines) {
+                name.clutter_text.set_ellipsize(Pango.EllipsizeMode.END);
+                name.set_height(twoLines);
+            }
         }
         // St.ScrollView starts scrolling at the minimum height of its children.
         card.set_height(card.get_preferred_height(TRACK)[1]);

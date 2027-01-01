@@ -1,5 +1,7 @@
 import Adw from 'gi://Adw?version=1';
 import Gtk from 'gi://Gtk?version=4.0';
+import Gdk from 'gi://Gdk?version=4.0';
+import GObject from 'gi://GObject';
 import GLib from 'gi://GLib';
 import {currentYear} from './model.js';
 import {load, update, watch, grouped} from './store.js';
@@ -15,26 +17,20 @@ function icon(name, tooltip, clicked) {
     return button;
 }
 
-function moveButtons(index, count, move) {
-    const box = new Gtk.Box({valign: center});
-    const up = icon('go-up-symbolic', 'Move up', () => move(-1));
-    const down = icon('go-down-symbolic', 'Move down', () => move(1));
-    up.sensitive = index > 0;
-    down.sensitive = index < count - 1;
-    box.append(up);
-    box.append(down);
-    return box;
-}
-
-function reorder(goals, group, id, direction) {
+function reorder(goals, source, target, after) {
     const groups = [...grouped(goals)];
-    const groupIndex = groups.findIndex(([name]) => name === group);
-    if (groupIndex < 0) return;
-    const list = id === null ? groups : groups[groupIndex][1];
-    const index = id === null ? groupIndex : list.findIndex(goal => goal.id === id);
-    const next = index + direction;
-    if (index < 0 || next < 0 || next >= list.length) return;
-    [list[index], list[next]] = [list[next], list[index]];
+    const byGroup = source.id === null;
+    const origin = groups.find(([name]) => name === source.group);
+    const destination = groups.find(([name]) => name === target.group);
+    if (!origin || !destination) return;
+    const from = byGroup ? groups : origin[1];
+    const to = byGroup ? groups : destination[1];
+    const item = byGroup ? origin : from.find(goal => goal.id === source.id);
+    const anchor = byGroup ? destination : to.find(goal => goal.id === target.id);
+    if (!item || !anchor || item === anchor) return;
+    from.splice(from.indexOf(item), 1);
+    if (!byGroup) item.group = target.group;
+    to.splice(to.indexOf(anchor) + Number(after), 0, item);
     goals.splice(0, goals.length, ...groups.flatMap(([, members]) => members));
 }
 
@@ -92,8 +88,17 @@ class Editor {
     refresh() {
         try {
             const goals = load().years[this.year] ?? [];
-            const snapshot = JSON.stringify([this.year, goals]);
-            if (snapshot === this.snapshot) return;
+            // Keep the focused row and viewport intact for local and remote checkmarks.
+            const snapshot = JSON.stringify([this.year, goals.map(({done, ...fields}) => fields)]);
+            if (snapshot === this.snapshot) {
+                for (const goal of goals) {
+                    const {check, item} = this.checks.get(goal.id);
+                    item.done = goal.done;
+                    check.active = goal.done;
+                }
+                return;
+            }
+            this.checks = new Map();
             this.yearLabel.label = String(this.year);
             this.groups = grouped(goals);
             const content = new Gtk.Box({orientation: vertical, spacing: 20,
@@ -101,17 +106,22 @@ class Editor {
             if (!goals.length)
                 content.append(new Adw.StatusPage({title: 'No resolutions yet',
                     icon_name: 'view-list-symbolic', description: 'Choose Add resolution to get started.'}));
-            let index = 0;
             for (const [group, members] of this.groups) {
                 const section = new Adw.PreferencesGroup({title: GLib.markup_escape_text(group || 'Ungrouped', -1)});
                 if (this.groups.size > 1)
-                    section.header_suffix = moveButtons(index, this.groups.size, direction =>
-                        this.save(list => reorder(list, group, null, direction)));
-                members.forEach((goal, position) => section.add(this.row(goal, position, members.length)));
+                    section.header_suffix = this.dragHandle(section, {group, id: null});
+                for (const goal of members)
+                    section.add(this.row(goal));
                 content.append(section);
-                index++;
             }
+            const position = this.scroll.vadjustment.value;
             this.clamp.child = content;
+            // GTK can focus the first row while replacing the list after a drop.
+            GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                if (this.clamp.child === content)
+                    this.scroll.vadjustment.value = position;
+                return GLib.SOURCE_REMOVE;
+            });
             this.snapshot = snapshot;
         } catch (error) {
             console.error(error);
@@ -119,23 +129,67 @@ class Editor {
         }
     }
 
-    row(goal, position, count) {
+    dragHandle(widget, target) {
+        const isGroup = target.id === null;
+        const handle = new Gtk.Image({icon_name: 'list-drag-handle-symbolic', valign: center,
+            width_request: 28, height_request: 28, css_classes: ['dim-label'],
+            tooltip_text: isGroup ? 'Drag to move group' : 'Drag to move resolution'});
+        handle.set_cursor_from_name('grab');
+        const source = new Gtk.DragSource({actions: Gdk.DragAction.MOVE});
+        source.connect('prepare', () => {
+            const token = GLib.uuid_string_random();
+            this.drag = {target, token, year: this.year};
+            return Gdk.ContentProvider.new_for_value(token);
+        });
+        source.connect('drag-begin', (_source, drag) => {
+            const preview = new Gtk.Label({label: isGroup ? target.group || 'Ungrouped' : widget.title,
+                max_width_chars: 40, wrap: true, css_classes: ['card'], margin_start: 8, margin_end: 8});
+            Gtk.DragIcon.get_for_drag(drag).child = preview;
+        });
+        source.connect('drag-end', () => this.drag = null);
+        handle.add_controller(source);
+
+        const drop = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE);
+        drop.connect('accept', () => this.drag?.year === this.year &&
+            (this.drag.target.id === null) === isGroup);
+        const clear = () => {
+            widget.remove_css_class('insert-before');
+            widget.remove_css_class('insert-after');
+        };
+        drop.connect('motion', (_drop, _x, y) => {
+            clear();
+            widget.add_css_class(y < widget.get_height() / 2 ? 'insert-before' : 'insert-after');
+            return Gdk.DragAction.MOVE;
+        });
+        drop.connect('leave', clear);
+        drop.connect('drop', (_drop, token, _x, y) => {
+            clear();
+            if (this.drag?.token !== token || this.drag.year !== this.year) return false;
+            const origin = this.drag.target;
+            const after = y >= widget.get_height() / 2;
+            return this.save(list => reorder(list, origin, target, after));
+        });
+        widget.add_controller(drop);
+        return handle;
+    }
+
+    row(goal) {
         const row = new Adw.ActionRow({title: goal.text, subtitle: goal.description,
             use_markup: false, title_lines: 2, subtitle_lines: 1, activatable: true});
         const check = new Gtk.CheckButton({active: goal.done, valign: center, tooltip_text: 'Completed'});
+        this.checks.set(goal.id, {check, item: goal});
         check.connect('toggled', () => {
+            if (check.active === goal.done) return;
             const done = check.active;
             if (!this.save(list => {
                 const item = list.find(entry => entry.id === goal.id);
                 if (item) item.done = done;
             })) {
-                this.snapshot = null;
-                this.refresh();
+                check.active = goal.done;
             }
         });
         row.add_prefix(check);
-        row.add_suffix(moveButtons(position, count, direction =>
-            this.save(list => reorder(list, goal.group, goal.id, direction))));
+        row.add_prefix(this.dragHandle(row, {group: goal.group, id: goal.id}));
         row.add_suffix(icon('document-edit-symbolic', 'Edit resolution', () => this.edit(goal)));
         row.add_suffix(icon('user-trash-symbolic', 'Delete resolution', () => this.remove(goal)));
         row.connect('activated', () => this.edit(goal));
@@ -223,6 +277,16 @@ class Editor {
         title.grab_focus();
     }
 }
+
+app.connect('startup', () => {
+    const css = new Gtk.CssProvider();
+    css.load_from_string(`
+        .insert-before { box-shadow: inset 0 3px @accent_color; }
+        .insert-after { box-shadow: inset 0 -3px @accent_color; }
+    `);
+    Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css,
+        Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+});
 
 app.connect('activate', () => {
     if (app.active_window) app.active_window.present();
